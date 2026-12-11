@@ -9,14 +9,16 @@
 ////
 //// Valid HTTP/2 pushes are cancelled and drained while collection continues
 //// under the original deadline. Upgrades and WebSockets are rejected with
-//// `InvalidMessage`; malformed pushes return `DecodeError`. Use the lower-level
+//// `InvalidMessage`; malformed pushes return `DecodeError`. Use the
+//// lower-level
 //// `gluegun/message` API to accept pushes or handle other protocol flows.
 ////
 //// If collection fails, these helpers attempt to cancel the failed stream
 //// and drain its queued messages, then return the original error. They also
 //// cancel and drain each promised stream found during collection or queued
 //// at completion, without cancelling a successful parent response.
-//// They keep other streams and the connection open. Cancellation is asynchronous:
+//// They keep other streams and the connection open. Cancellation is
+//// asynchronous:
 //// messages in transit can arrive after the drain. For strict mailbox
 //// isolation, use the low-level API in a separate receiving process.
 ////
@@ -131,7 +133,7 @@ pub fn set_header(
 
 fn header_name_key(name: String) -> String {
   // Only ASCII names can have equal byte and grapheme counts.
-  case string.byte_size(name) == string.length(name) {
+  case bit_array.byte_size(bit_array.from_string(name)) == string.length(name) {
     True -> string.lowercase(name)
     False -> name
   }
