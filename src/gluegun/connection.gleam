@@ -341,9 +341,21 @@ pub fn open(
       "TLS options require Auto or Tls transport",
     )),
   )
-  case valid_destination_port(port) {
-    True -> ffi_open(host, port, options_to_ffi(options))
-    False -> Error(error.InvalidOptions("port must be between 1 and 65535"))
+  let tls_check = validate_connection_tls(options.tls_options)
+  case tls_check, valid_destination_port(port) {
+    Error(err), _ -> Error(err)
+    Ok(Nil), False ->
+      Error(error.InvalidOptions("port must be between 1 and 65535"))
+    Ok(Nil), True -> ffi_open(host, port, options_to_ffi(options))
+  }
+}
+
+fn validate_connection_tls(
+  tls_options: Option(tls.TlsOptions),
+) -> Result(Nil, error.GluegunError) {
+  case tls_options {
+    None -> Ok(Nil)
+    Some(opts) -> tls.validate_pqc(opts)
   }
 }
 

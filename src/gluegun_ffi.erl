@@ -39,7 +39,9 @@
     prepare_connect_options/3,
     prepare_connect_options/4,
     apply_secure_tls_defaults/2,
-    apply_secure_tls_defaults/3
+    apply_secure_tls_defaults/3,
+    ssl_supported_groups/0,
+    ssl_tls13_signature_algs/0
 ]).
 
 %% Signed monotonic milliseconds, not a wall-clock timestamp.
@@ -1011,7 +1013,39 @@ tls_setting_to_gun({certfile_setting, Path}) -> {certfile, file_name_to_gun(Path
 tls_setting_to_gun({keyfile_setting, Path}) -> {keyfile, file_name_to_gun(Path)};
 tls_setting_to_gun({server_name_indication_setting, Value}) ->
     {server_name_indication, server_name_indication_to_gun(Value)};
-tls_setting_to_gun({depth_setting, Depth}) -> {depth, Depth}.
+tls_setting_to_gun({depth_setting, Depth}) -> {depth, Depth};
+tls_setting_to_gun({supported_groups_setting, Groups}) ->
+    {supported_groups, [key_exchange_group_to_gun(G) || G <- Groups]};
+tls_setting_to_gun({signature_algs_setting, Algs}) ->
+    {signature_algs, [signature_alg_to_gun(A) || A <- Algs]};
+tls_setting_to_gun({signature_algs_cert_setting, Algs}) ->
+    {signature_algs_cert, [signature_alg_to_gun(A) || A <- Algs]}.
+
+ssl_supported_groups() ->
+    _ = application:ensure_all_started(ssl),
+    [atom_to_binary(G, utf8) || G <- ssl:groups()].
+
+ssl_tls13_signature_algs() ->
+    _ = application:ensure_all_started(ssl),
+    [atom_to_binary(A, utf8) || A <- ssl:signature_algs(all, 'tlsv1.3'), is_atom(A)].
+
+key_exchange_group_to_gun(secp384r1_mlkem1024) -> secp384r1mlkem1024;
+key_exchange_group_to_gun(mlkem1024) -> mlkem1024;
+key_exchange_group_to_gun(x25519_mlkem768) -> x25519mlkem768;
+key_exchange_group_to_gun(secp256r1_mlkem768) -> secp256r1mlkem768;
+key_exchange_group_to_gun(mlkem768) -> mlkem768;
+key_exchange_group_to_gun(x25519) -> x25519;
+key_exchange_group_to_gun(secp384r1) -> secp384r1;
+key_exchange_group_to_gun(secp256r1) -> secp256r1.
+
+signature_alg_to_gun(mldsa87) -> mldsa87;
+signature_alg_to_gun(mldsa65) -> mldsa65;
+signature_alg_to_gun(mldsa44) -> mldsa44;
+signature_alg_to_gun(ecdsa_secp384r1_sha384) -> ecdsa_secp384r1_sha384;
+signature_alg_to_gun(ecdsa_secp256r1_sha256) -> ecdsa_secp256r1_sha256;
+signature_alg_to_gun(ed25519) -> eddsa_ed25519;
+signature_alg_to_gun(rsa_pss_rsae_sha384) -> rsa_pss_rsae_sha384;
+signature_alg_to_gun(rsa_pss_rsae_sha256) -> rsa_pss_rsae_sha256.
 
 tls_version_to_gun(tls_v12) -> 'tlsv1.2';
 tls_version_to_gun(tls_v13) -> 'tlsv1.3'.
